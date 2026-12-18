@@ -1,0 +1,50 @@
+{
+  "name": "@local/astra-hub",
+  "private": true,
+  "version": "4.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./host.js",
+    "./client": "./session-ui.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "worker.py",
+    "codex_engine.py",
+    "claude_engine.py",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/*.json",
+    "native.js",
+    "permissions.js",
+    "native.py",
+    "cards.py",
+    "cli_settings.py",
+    "session-ui.js",
+    "host.js",
+    "hub.py"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-trajectory",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "description": "Native DSH chat and trajectory integration for Codex CLI and Claude Code",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test *.test.js && python3 -B -m unittest discover -p 'test_*.py'"
+  }
+}

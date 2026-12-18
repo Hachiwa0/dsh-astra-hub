@@ -1,0 +1,3 @@
+- insert:
+    - id: astra-hub
+      name: '@local/astra-hub'

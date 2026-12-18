@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Astra · Native sessions",
+    "description": "Run Codex CLI and Claude Code in DSH sessions. Inspect tool calls and usage, and manage CLI endpoints and skills."
+  }
+}

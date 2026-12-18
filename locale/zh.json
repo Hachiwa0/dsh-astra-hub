@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Astra · 原生会话内核",
+    "description": "在 DSH 会话中使用 Codex CLI 和 Claude Code，查看工具调用与用量，分别管理 CLI 渠道与技能。"
+  }
+}

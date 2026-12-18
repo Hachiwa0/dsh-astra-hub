@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {NativeCLI,packet} from './native.js';
+const {LlmRuntime,BlockAssembler}=await import(process.env.DSH_INSTALL_DIR+'/node_modules/@deepseek-ai/dsh-llm/lib/index.js');
+function mockRuntime(adapter){const runtime=Object.create(LlmRuntime.prototype);runtime.adapters=new Map();runtime.ctx={events:{dispatch:()=>[]},waterfall:(_,n,o,f)=>f()};runtime.commitRoutes(new Set(),runtime.prepareRoutes(['hub-codex','hub-claude'],adapter,new Set()));return runtime}
+const user=text=>({role:'user',content:[{type:'text',text}]});
+test('two native picker models, CLI-only tool telemetry and disjoint accounting',async()=>{
+ const metrics=[];let closed=0
+ const a=new NativeCLI(()=>{const q=[{type:'session',id:'abcdef1234'},{type:'activity',status:'running',name:'Terminal'},{type:'activity',name:'Terminal',exit:0,ms:700,status:'completed'},{type:'text',text:'hello'},{type:'usage',usage:{inputTokens:8,outputTokens:2,cacheReadTokens:3}},{type:'done'}];return {read:()=>q.shift(),close(){closed++}}},(id,e)=>metrics.push(e));const runtime=mockRuntime(a)
+ for(const {id:provider} of runtime.listProviders())for(const {id:model} of await runtime.listModels(provider)){
+  const c=await runtime.prepareCall({provider,model},new AbortController().signal);const b=new BlockAssembler();const messages=[user('first')];for await(const chunk of c.stream({...c.config,messages,sessionId:'one'})){assert.notEqual(chunk.type,'tool-call-delta');b.push(chunk)}
+  assert.equal(b.finish.kind,'stop');assert.equal(b.usage.inputTokens,8);assert.equal(b.usage.cacheReadTokens,3);assert.equal(b.blocks().length,1);assert.equal(b.blocks()[0].text,'hello');const cards=metrics.filter(x=>x.card).slice(-2);assert.equal(cards[0].card.callId,cards[1].card.callId);assert.match(cards[1].card.summary,/运行命令 · 完成 · 退出码 0 · 700 ms/)
+  const next={provider,model,sessionId:'one',messages:[...messages,{role:'assistant',content:b.blocks(),source:{provider,model,replayState:b.replayState}},user('second')]};assert.equal(packet(next).resume,'abcdef1234');assert.equal(packet(next).prompt,'second');assert.equal(packet(next,undefined,true).resume,null);assert.match(packet(next,undefined,true).prompt,/first/);assert.equal(packet({...next,sessionId:'fork'}).resume,null)
+ }assert.equal(closed,2);assert.equal(metrics.filter(x=>x.state==='done').length,2)
+});
+test('abort terminates one native child and no host tool blocks are generated',async()=>{const controller=new AbortController();let closed=0;const a=new NativeCLI(()=>({close(){closed++},read(){controller.abort();throw Error('cancel')}}));const chunks=[];for await(const c of a.stream({provider:'hub-codex',model:'astra',signal:controller.signal,messages:[user('test')]}))chunks.push(c);assert.equal(chunks.at(-1).reason.kind,'aborted');assert.equal(a.open.size,0);assert.ok(closed)})
